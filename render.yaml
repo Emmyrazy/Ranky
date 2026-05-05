@@ -1,0 +1,41 @@
+services:
+  # 1. NestJS Backend
+  - type: web
+    name: pharma-backend
+    env: node
+    rootDir: backend
+    buildCommand: npm install && npm run build
+    startCommand: npm run start:prod
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: pharma-db
+          property: connectionString
+
+  # 2. Python ML Service
+  - type: web
+    name: pharma-ml-service
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn data_processor:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.10.0
+
+  # 3. React Frontend (Vite)
+  - type: web
+    name: pharma-frontend
+    env: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    publishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: pharma-backend
+          property: url
+
+databases:
+  - name: pharma-db
+    plan: free
